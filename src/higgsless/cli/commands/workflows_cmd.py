@@ -45,7 +45,7 @@ _NAMED = {"width": 832, "height": 480, "length": 81, "multiplier": 2}
 
 
 def _dummy_params(engine: Any, bindings: Any, media: dict[str, str] | None = None) -> dict[str, Any]:
-    params = engine.params_for("standard")
+    params = engine.params_for("max")
     params = {k: v for k, v in params.items() if k in bindings.params}
     for name, b in bindings.params.items():
         if name not in params and b.required and b.default is None:
@@ -205,7 +205,7 @@ def render(
     ctx: typer.Context,
     engine_id: str,
     param: list[str] = typer.Option([], "--param", "-P", help="key=value (JSON values allowed)."),
-    profile: str = typer.Option("standard", help="Profile whose defaults apply."),
+    profile: str = typer.Option("max", help="Profile whose defaults apply."),
 ) -> None:
     """Print the bound API workflow for an engine (useful for debugging in the ComfyUI editor)."""
     app_ctx = get_ctx(ctx)

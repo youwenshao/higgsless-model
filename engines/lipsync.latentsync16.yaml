@@ -16,5 +16,5 @@ models: []
 node_packs:
 - ComfyUI-LatentSyncWrapper
 defaults:
-  lips_expression: 1.5
+  lips_expression: 1.1
   steps: 20

@@ -12,7 +12,7 @@ licence:
 constraints:
   dim_multiple: 16
   window: 81
-  overlap: 1
+  overlap: 5
   native_fps: 24
 models:
 - wan_animate2_int8@draft

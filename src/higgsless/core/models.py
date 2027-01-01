@@ -108,6 +108,16 @@ def sync_script(cfg: WorkstationConfig, model: ModelFile, verify: bool) -> str:
         )
     if verify and model.sha256:
         lines.append(f'echo "{model.sha256}  $final" | sha256sum -c --quiet -')
+    if model.filename.endswith(".zip"):
+        # buffalo_l.zip is either a buffalo_l/ directory or loose onnx files. Land both at buffalo_l/.
+        lines.append(
+            "python3 -c \"import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1]); "
+            "root=pathlib.Path(sys.argv[2]); names=z.namelist(); "
+            "nested=any(n.startswith('buffalo_l/') for n in names); "
+            "dest=root if nested else root/'buffalo_l'; dest.mkdir(parents=True, exist_ok=True); "
+            "z.extractall(dest)\" "
+            '"$final" "$(dirname "$final")"'
+        )
     return "\n".join(lines) + "\n"
 
 

@@ -1,0 +1,19 @@
+id: refine.inswapper
+title: InsightFace inswapper face lock (per cast member, before upscale)
+capability: refine
+backend: docker
+description: 'Swaps each cast member''s face to their portrait with inswapper_128. ReActorFaceSwap cannot disable its NSFW filter, and that filter deletes frames, so the same weights run here in the tools container.'
+default: true
+image: tools
+task: refine
+gpu: false
+licence:
+  weights: InsightFace non-commercial research
+  code: MIT
+  commercial: false
+  notes: inswapper_128 and buffalo_l are non-commercial. New projects allow this engine; clear allow_noncommercial to turn it off. Commercial projects cannot use it.
+models:
+- inswapper_128
+- buffalo_l
+links:
+- https://github.com/deepinsight/insightface

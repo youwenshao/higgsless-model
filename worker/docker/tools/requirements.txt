@@ -11,6 +11,8 @@ audio-separator[gpu]>=0.30
 transformers>=4.45
 huggingface_hub[hf_transfer]>=0.34
 mediapipe>=0.10.14
+insightface>=0.7.3
+onnxruntime>=1.20
 opentimelineio>=0.17
 # GPL-3.0: imported only by worker/gpl/* scripts, never by the higgsless package.
 pedalboard>=0.9

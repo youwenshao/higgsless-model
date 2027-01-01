@@ -523,6 +523,7 @@ def wf_scail2(replacement: bool) -> tuple[dict, dict]:
         "height": P("SCAIL.height", "int", required=True),
         "length": P("SCAIL.length", "int", required=True),
         "video_frame_offset": P("SCAIL.video_frame_offset", "int"),
+        "previous_frame_count": P("SCAIL.previous_frame_count", "int"),
         "pose_strength": P("SCAIL.pose_strength", "float"),
         "shift": P("Model Sampling.shift", "float"),
         "unet": P("Diffusion Model.unet_name"),
@@ -573,7 +574,7 @@ def wf_wan22_animate_mix() -> tuple[dict, dict]:
         retarget_padding=16,
         body_stick_width=-1,
         hand_stick_width=-1,
-        draw_head=True,
+        draw_head=False,
     )
     sam = g.add("CheckpointLoaderSimple", "SAM3 Model", ckpt_name=M("sam31"))
     sam_text = g.add("CLIPTextEncode", "SAM3 Prompt", clip=sam[1], text="person")
@@ -589,6 +590,13 @@ def wf_wan22_animate_mix() -> tuple[dict, dict]:
     )
     pick = g.add("SAM3_TrackToMask", "Pick Performer", track_data=track[0], object_indices="0")
     grow = g.add("GrowMask", "Grow Mask", mask=pick[0], expand=16, tapered_corners=True)
+    face = g.add(
+        "ImageScaleBy",
+        "Face Video",
+        image=detect[1],
+        upscale_method="nearest-exact",
+        scale_by=1.0,
+    )
     ref_vision = g.add("CLIPVisionEncode", "Reference Vision", clip_vision=vision[0], image=ref[0], crop="none")
     cont = video_in(g, "Continue Frames")
     anim = g.add(
@@ -603,7 +611,7 @@ def wf_wan22_animate_mix() -> tuple[dict, dict]:
         batch_size=1,
         clip_vision_output=ref_vision[0],
         reference_image=ref[0],
-        face_video=detect[1],
+        face_video=face[0],
         pose_video=pose_img[0],
         continue_motion_max_frames=5,
         background_video=drive[0],
@@ -626,6 +634,13 @@ def wf_wan22_animate_mix() -> tuple[dict, dict]:
             "Pick Performer.object_indices", description="SAM3 object index (left to right) to replace"
         ),
         "mask_grow": P("Grow Mask.expand", "int"),
+        "draw_head": P("Draw Pose.draw_head", "bool"),
+        "pass_face": P(
+            "Face Video.scale_by",
+            "float",
+            optional_node="Face Video",
+            description="Pass the driving face crop through. Null drops it so the reference image supplies identity.",
+        ),
         "prompt": P("Positive Prompt.text", required=True),
         "negative": P("Negative Prompt.text"),
         "width": P(["Animate.width", "Pose And Face.width", "Draw Pose.width"], "int", required=True),
@@ -641,6 +656,7 @@ def wf_wan22_animate_mix() -> tuple[dict, dict]:
     bypass = {
         "Relight LoRA": {0: "model"},
         "Speed LoRA": {0: "model"},
+        "Face Video": "remove",
         "Continue Frames": "remove",
         "Continue Frames Frames": "remove",
     }
@@ -858,7 +874,7 @@ def wf_latentsync() -> tuple[dict, dict]:
         images=frames[0],
         audio=audio[0],
         seed=1247,
-        lips_expression=1.5,
+        lips_expression=1.1,
         inference_steps=20,
     )
     g.add("SaveImage", "Save Frames", images=sync[0], filename_prefix="frames")
@@ -1127,7 +1143,7 @@ ENGINES: list[dict[str, Any]] = [
         ],
         "licence": APACHE,
         "default": True,
-        "constraints": {"dim_multiple": 16, "window": 81, "overlap": 1, "native_fps": 24},
+        "constraints": {"dim_multiple": 16, "window": 81, "overlap": 5, "native_fps": 24},
         "defaults": {
             "steps": 6,
             "cfg": 1.0,
@@ -1207,6 +1223,7 @@ ENGINES: list[dict[str, Any]] = [
             "unet": M("scail2_nvfp4"),
             "track_text": "person",
             "max_people": 4,
+            "pose_strength": 0.85,
         },
         "profiles": {"max": {"unet": M("scail2_fp16"), "speed_lora": None, "steps": 40, "cfg": 5.0}},
     },
@@ -1247,6 +1264,7 @@ ENGINES: list[dict[str, Any]] = [
             "unet": M("wan22_animate_int8"),
             "performer_index": "0",
             "mask_grow": 16,
+            "draw_head": False,
         },
         "profiles": {"max": {"unet": M("wan22_animate_bf16"), "speed_lora": None, "steps": 30, "cfg": 3.0}},
     },
@@ -1354,7 +1372,7 @@ ENGINES: list[dict[str, Any]] = [
         "node_packs": ["ComfyUI-LatentSyncWrapper"],
         "default": True,
         "constraints": {"min_face_frac": 0.10},
-        "defaults": {"lips_expression": 1.5, "steps": 20},
+        "defaults": {"lips_expression": 1.1, "steps": 20},
     },
     {
         "id": "lipsync.infinitetalk",
@@ -1515,6 +1533,32 @@ ENGINES: list[dict[str, Any]] = [
         "models": ["voxcpm2"],
         "licence": APACHE,
         "defaults": {"action": "design", "cfg_value": 2.0, "steps": 10},
+    },
+    {
+        "id": "refine.inswapper",
+        "title": "InsightFace inswapper face lock (per cast member, before upscale)",
+        "capability": "refine",
+        "backend": "docker",
+        "image": "tools",
+        "task": "refine",
+        "gpu": False,
+        "default": True,
+        "description": (
+            "Swaps each cast member's face to their portrait with inswapper_128. "
+            "ReActorFaceSwap cannot disable its NSFW filter, and that filter deletes frames, "
+            "so the same weights run here in the tools container."
+        ),
+        "models": ["inswapper_128", "buffalo_l"],
+        "licence": {
+            "weights": "InsightFace non-commercial research",
+            "code": "MIT",
+            "commercial": False,
+            "notes": (
+                "inswapper_128 and buffalo_l are non-commercial. New projects allow this engine; "
+                "clear allow_noncommercial to turn it off. Commercial projects cannot use it."
+            ),
+        },
+        "links": ["https://github.com/deepinsight/insightface"],
     },
     {
         "id": "mix.pedalboard_matchering",

@@ -106,9 +106,12 @@ def camera_motion(frames: list[np.ndarray]) -> float:
 def face_sizes(frames: list[np.ndarray]) -> dict[str, Any]:
     try:
         import mediapipe as mp
-    except ImportError:
+
+        face_detection = mp.solutions.face_detection
+    except (ImportError, AttributeError):
+        # MediaPipe 0.10.30+ dropped the solutions API. Face size is optional.
         return {"available": False}
-    detector = mp.solutions.face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5)
+    detector = face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5)
     fracs, counts = [], []
     for frame in frames:
         result = detector.process(frame[:, :, ::-1])

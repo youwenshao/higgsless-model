@@ -19,7 +19,7 @@ def init(
     source: Path | None = typer.Option(None, "--source", "-s", help="Source music video to ingest."),
     usage: Usage = typer.Option(Usage.PUBLIC_NONCOMMERCIAL, help="Decides which engine licences are allowed."),
     look: Look = typer.Option(Look.NEW_WORLD, help="original | new-world | restyle"),
-    profile: Profile = typer.Option(Profile.STANDARD, help="draft | standard | max"),
+    profile: Profile = typer.Option(Profile.MAX, help="draft | standard | max"),
     exist_ok: bool = typer.Option(False, "--exist-ok", help="Reuse an existing project of this name."),
 ) -> None:
     """Create a project (and ingest the source video if given)."""

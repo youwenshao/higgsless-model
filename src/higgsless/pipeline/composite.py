@@ -23,7 +23,7 @@ def render_composite(
     runner = JobRunner(stage.cfg, stage.ex, stage.app.comfy, stage.handle.state, progress=stage.progress)
     plate_engine, _ = registry().resolve("plate", project)
     width, height = gen_dims(stage, plate_engine)
-    clip, total = gen_clip(stage, shot_id, width, height)
+    clip, total = gen_clip(stage, shot_id, width, height, force=force)
     rate = format_rate(stage.frame_policy().gen_rate)
     work = stage.join(stage.shot_dir(shot_id), "composite")
 

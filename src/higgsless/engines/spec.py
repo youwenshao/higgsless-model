@@ -32,6 +32,7 @@ Capability = Literal[
     "mix",
     # finishing
     "lipsync",
+    "refine",
     "upscale",
     "interp",
     "matte",

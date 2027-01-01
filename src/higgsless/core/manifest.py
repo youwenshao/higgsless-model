@@ -60,6 +60,8 @@ class Consent(StrEnum):
 
 LANGUAGES = ("en", "zh", "yue", "ja", "ko")
 PROFILE_RESOLUTION = {Profile.DRAFT: "480p", Profile.STANDARD: "720p", Profile.MAX: "720p"}
+# Face lock uses InsightFace weights. Non-commercial projects allow it unless they clear this list.
+DEFAULT_NONCOMMERCIAL = ("refine.inswapper",)
 _TRANSITION = re.compile(r"^(cut|dissolve:\d+|fade_in:\d+|fade_out:\d+)$")
 _SHOT_ID = re.compile(r"^s\d{3,4}[a-z]?$")
 
@@ -84,6 +86,7 @@ class Character(_Strict):
     stylised: bool = Field(False, description="Non-photoreal; routes lip-sync to InfiniteTalk")
     caption_zh: str | None = Field(None, description="Wan-Animate-2 appearance caption, filled by analyze")
     sheet: str | None = Field(None, description="Character sheet, set by `char create`")
+    face: str | None = Field(None, description="Tight face portrait, set by `char create`")
 
 
 class Voice(_Strict):
@@ -190,7 +193,7 @@ class Project(_Strict):
     style: str | None = Field(None, description="Restyle prompt when look is restyle")
     world: str | None = Field(None, description="New setting for rebuilt shots (new-world look); null keeps the set")
     caption_language: Literal["en", "zh"] = Field("en", description="Language of Wan-Animate-2 two-part captions")
-    profile: Profile = Profile.STANDARD
+    profile: Profile = Profile.MAX
     render_resolution: Literal["480p", "576p", "720p"] | None = None
     takes: int = 1
     delivery: Delivery = Field(default_factory=Delivery)
@@ -199,7 +202,7 @@ class Project(_Strict):
     voices: dict[str, Voice] = Field(default_factory=dict)
     cast: dict[str, str] = Field(default_factory=dict, description="Performer id (P1...) -> character")
     engines: dict[str, str] = Field(default_factory=dict, description="Capability -> engine id override")
-    allow_noncommercial: list[str] = Field(default_factory=list)
+    allow_noncommercial: list[str] = Field(default_factory=lambda: list(DEFAULT_NONCOMMERCIAL))
     audio: AudioConfig = Field(default_factory=AudioConfig)
     shots: list[Shot] = Field(default_factory=list)
 

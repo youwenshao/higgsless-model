@@ -48,6 +48,9 @@ params:
   video_frame_offset:
     target: SCAIL.video_frame_offset
     type: int
+  previous_frame_count:
+    target: SCAIL.previous_frame_count
+    type: int
   pose_strength:
     target: SCAIL.pose_strength
     type: float

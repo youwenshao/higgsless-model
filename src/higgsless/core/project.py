@@ -18,7 +18,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 
 from higgsless.core.config import WorkstationConfig
-from higgsless.core.manifest import Project
+from higgsless.core.manifest import DEFAULT_NONCOMMERCIAL, Project
 from higgsless.core.paths import projects_dir
 from higgsless.core.state import StateStore
 from higgsless.errors import ConfigError
@@ -39,7 +39,7 @@ style: null
 world: null
 # Language of the two-part captions Wan-Animate-2 is prompted with: en | zh
 caption_language: en
-# draft (480p, fast) | standard (720p) | max (720p, slow, best)
+# draft (480p, fast) | standard (720p, distilled) | max (720p, full steps). Default is max.
 profile: {profile}
 takes: 1
 delivery:
@@ -56,8 +56,8 @@ voices: {{}}
 cast: {{}}
 # capability -> engine id, e.g. swap: swap.wan22_animate_mix
 engines: {{}}
-# engine ids allowed despite a non-commercial licence
-allow_noncommercial: []
+# engine ids allowed despite a non-commercial licence. Face refine is on unless this is cleared.
+allow_noncommercial: {allow_noncommercial}
 audio:
   language: en
   lead_voice: null
@@ -193,7 +193,10 @@ def create_project(name: str, *, usage: str, look: str, profile: str, exist_ok: 
             return ProjectHandle(root)
         raise ConfigError(f"project {name} already exists at {root}")
     root.mkdir(parents=True, exist_ok=True)
-    text = TEMPLATE.format(name=name, usage=usage, look=look, profile=profile)
+    allowed = "[]" if usage == "commercial" else "[" + ", ".join(DEFAULT_NONCOMMERCIAL) + "]"
+    text = TEMPLATE.format(
+        name=name, usage=usage, look=look, profile=profile, allow_noncommercial=allowed
+    )
     _validate(_yaml().load(text), manifest)
     _atomic_write(manifest, text)
     (root / "state").mkdir(exist_ok=True)

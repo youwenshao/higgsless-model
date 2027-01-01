@@ -52,6 +52,7 @@ def review(
         for take, info in (state.get("takes") or {}).items():
             m = info.get("metrics") or {}
             ident = (m.get("identity") or {}).get("mean")
+            face = (m.get("identity_face") or {}).get("mean")
             rows.append(
                 [
                     shot_id,
@@ -60,10 +61,14 @@ def review(
                     m.get("frames"),
                     m.get("flicker_ratio"),
                     ident,
+                    face,
                     info.get("review_sheet", ""),
                 ]
             )
-    app.out.result(data, table("review", ["shot", "take", "picked", "frames", "flicker x", "identity", "sheet"], rows))
+    app.out.result(
+        data,
+        table("review", ["shot", "take", "picked", "frames", "flicker x", "identity", "face", "sheet"], rows),
+    )
 
 
 def pick(ctx: typer.Context, shot_id: str, take: int = typer.Option(..., help="Take number.")) -> None:

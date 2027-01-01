@@ -241,13 +241,34 @@ class SshExecutor(Executor):
     def _sync(self, coro: Any, timeout: float | None = None) -> Any:
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
 
+    def _connection_lost(self, exc: BaseException) -> bool:
+        name = type(exc).__name__
+        if name in {"SFTPNoConnection", "ConnectionLost", "DisconnectError", "ChannelOpenError"}:
+            return True
+        text = str(exc).lower()
+        return "connection not open" in text or "connection lost" in text or "connection closed" in text
+
+    async def _reset_connection(self) -> None:
+        sftp, conn = self._sftp, self._conn
+        self._sftp = None
+        self._conn = None
+        if sftp is not None:
+            sftp.exit()
+        if conn is not None:
+            conn.close()
+
     async def _connection(self) -> Any:
         if self._conn is None:
             import asyncssh
 
             ssh = self.cfg.ssh
             assert ssh is not None
-            kwargs: dict[str, Any] = {"host": ssh.host, "port": ssh.port, "connect_timeout": ssh.connect_timeout_s}
+            kwargs: dict[str, Any] = {
+                "host": ssh.host,
+                "port": ssh.port,
+                "connect_timeout": ssh.connect_timeout_s,
+                "keepalive_interval": 20,
+            }
             if ssh.user:
                 kwargs["username"] = ssh.user
             if ssh.key_path:
@@ -277,7 +298,13 @@ class SshExecutor(Executor):
             command = f"cd {shlex.quote(cwd)} && {command}"
 
         async def go() -> tuple[int, str, str]:
-            conn = await self._connection()
+            try:
+                conn = await self._connection()
+            except Exception as exc:
+                if not self._connection_lost(exc):
+                    raise
+                await self._reset_connection()
+                conn = await self._connection()
             if on_line is None:
                 res = await conn.run(command, check=False, timeout=timeout)
                 status = res.exit_status if res.exit_status is not None else -1
@@ -312,9 +339,18 @@ class SshExecutor(Executor):
         return result
 
     def _sftp_call(self, fn_name: str, *args: Any, **kwargs: Any) -> Any:
-        async def go() -> Any:
+        async def once() -> Any:
             sftp = await self._sftp_client()
             return await getattr(sftp, fn_name)(*args, **kwargs)
+
+        async def go() -> Any:
+            try:
+                return await once()
+            except Exception as exc:
+                if not self._connection_lost(exc):
+                    raise
+                await self._reset_connection()
+                return await once()
 
         return self._sync(go())
 

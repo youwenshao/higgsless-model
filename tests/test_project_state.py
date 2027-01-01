@@ -19,6 +19,7 @@ def test_create_edit_preserves_comments(projects_home):
     project = handle.load(refresh=True)
     assert project.cast == {"P1": "ava"}
     assert project.resolution == "480p"
+    assert "refine.inswapper" in project.allow_noncommercial
 
 
 def test_invalid_edit_is_rejected_and_file_unchanged(projects_home):

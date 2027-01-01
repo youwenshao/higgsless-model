@@ -94,7 +94,7 @@ def _unix_checks(app_ctx: AppContext, checks: Checks) -> None:
 
 def doctor(
     ctx: typer.Context,
-    profile: str = typer.Option("standard", help="Profile whose model files must be present."),
+    profile: str = typer.Option("max", help="Profile whose model files must be present."),
 ) -> None:
     """Check SSH, GPU, ComfyUI (torch build, node packs), models, Docker images and worker code."""
     app_ctx = get_ctx(ctx)

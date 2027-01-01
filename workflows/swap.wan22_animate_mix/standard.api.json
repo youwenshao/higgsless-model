@@ -176,7 +176,7 @@
    "retarget_padding": 16,
    "body_stick_width": -1,
    "hand_stick_width": -1,
-   "draw_head": true
+   "draw_head": false
   },
   "_meta": {
    "title": "Draw Pose"
@@ -320,8 +320,8 @@
     0
    ],
    "face_video": [
-    "14",
-    1
+    "32",
+    0
    ],
    "pose_video": [
     "15",
@@ -465,6 +465,20 @@
   },
   "_meta": {
    "title": "Save Frames"
+  }
+ },
+ "32": {
+  "class_type": "ImageScaleBy",
+  "inputs": {
+   "image": [
+    "14",
+    1
+   ],
+   "upscale_method": "nearest-exact",
+   "scale_by": 1.0
+  },
+  "_meta": {
+   "title": "Face Video"
   }
  }
 }

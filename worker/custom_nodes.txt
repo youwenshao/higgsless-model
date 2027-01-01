@@ -4,6 +4,9 @@
 ComfyUI-KJNodes https://github.com/kijai/ComfyUI-KJNodes
 ComfyUI-WanAnimatePreprocess https://github.com/kijai/ComfyUI-WanAnimatePreprocess
 ComfyUI-LatentSyncWrapper https://github.com/ShmuelRonen/ComfyUI-LatentSyncWrapper
+# ReActorFaceSwap (Gourieff/ComfyUI-ReActor@3be5f356) is not installed. Its NSFW filter has no
+# off switch and deletes frames, which breaks exact frame counts. refine.inswapper uses the
+# same inswapper_128.onnx and buffalo_l weights through insightface in the tools container.
 # Optional engines (uncomment to enable upscale.flashvsr and interp.gimm_vfi):
 # ComfyUI-FlashVSR https://github.com/1038lab/ComfyUI-FlashVSR
 # ComfyUI-GIMM-VFI https://github.com/kijai/ComfyUI-GIMM-VFI

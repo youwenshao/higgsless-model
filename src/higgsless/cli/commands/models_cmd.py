@@ -43,7 +43,7 @@ def _model_ids(engines: list[Any], profile: str) -> list[str]:
 @app.command("list")
 def list_models(
     ctx: typer.Context,
-    profile: str = typer.Option("standard", help="draft | standard | max"),
+    profile: str = typer.Option("max", help="draft | standard | max"),
     engine_ids: list[str] = typer.Option([], "--engine", "-e"),
     all_engines: bool = typer.Option(False, "--all", help="Every engine, not just the defaults."),
     check: bool = typer.Option(False, help="Check which files exist on the workstation."),
@@ -77,7 +77,7 @@ def list_models(
 @app.command("sync")
 def sync(
     ctx: typer.Context,
-    profile: str = typer.Option("standard", help="draft | standard | max"),
+    profile: str = typer.Option("max", help="draft | standard | max"),
     engine_ids: list[str] = typer.Option([], "--engine", "-e"),
     all_engines: bool = typer.Option(False, "--all"),
     verify: bool = typer.Option(False, help="Verify sha256 of every file (slow)."),

@@ -54,6 +54,8 @@ class ToolRunner:
             "-v",
             f"{cfg.data_root}:{cfg.data_root}",
             "-v",
+            f"{cfg.models_root}:{cfg.models_root}:ro",
+            "-v",
             f"{cfg.hf_cache}:/hf",
             "-v",
             f"{cfg.worker_dir}:{CONTAINER_WORKER}:ro",

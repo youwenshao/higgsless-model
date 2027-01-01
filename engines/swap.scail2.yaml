@@ -38,6 +38,7 @@ defaults:
   unet: wan2.1_14B_SCAIL_2_nvfp4_mxpf8_mix.safetensors
   track_text: person
   max_people: 4
+  pose_strength: 0.85
 profiles:
   max:
     unet: wan2.1_14B_SCAIL_2_fp16.safetensors

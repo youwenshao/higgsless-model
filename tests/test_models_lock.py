@@ -16,6 +16,12 @@ def test_profile_pinned_refs():
     assert models_for(["a", "b@max", "c@draft"], "draft") == ["a", "c"]
 
 
+def test_buffalo_zip_unpacks_next_to_itself():
+    cfg = WorkstationConfig(executor="local")
+    script = sync_script(cfg, ModelsLock.load().get("buffalo_l"), verify=True)
+    assert "zipfile" in script and "buffalo_l" in script
+
+
 def test_sync_script_is_resumable_curl():
     cfg = WorkstationConfig(executor="local")
     model = ModelsLock.load().get("wan_animate2_int8")

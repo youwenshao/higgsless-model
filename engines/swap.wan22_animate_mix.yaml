@@ -39,6 +39,8 @@ defaults:
   unet: wan2.2_animate_14B_int8_convrot.safetensors
   performer_index: '0'
   mask_grow: 16
+  draw_head: false
+  pass_face: 1.0
 profiles:
   max:
     unet: wan2.2_animate_14B_bf16.safetensors

@@ -17,7 +17,7 @@ How coding agents should drive `higgsless`. Humans can follow the same steps.
 
 ```
 higgsless --json doctor          # SSH, ComfyUI, GPU, node packs, models, containers
-higgsless --json models sync --profile standard
+higgsless --json models sync --profile max
 higgsless --json bench           # measures seconds per window on this workstation
 ```
 

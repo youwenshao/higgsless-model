@@ -33,10 +33,11 @@ def encode(paths: list[str], dst: str, rate: str, lossless: bool = True, vf: str
         if vf:
             argv += ["-vf", vf]
         if lossless:
-            argv += ["-c:v", "ffv1", "-level", "3", "-pix_fmt", "rgb24"]
+            # Same ffv1 rgb24 settings as the driving clip, one output frame per input frame.
+            argv += ["-fps_mode", "passthrough", "-an", "-c:v", "ffv1", "-level", "3", "-pix_fmt", "rgb24", dst]
         else:
-            argv += ["-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p"]
-        sh([*argv, "-r", rate, dst])
+            argv += ["-r", rate, "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", dst]
+        sh(argv)
 
 
 def _gray(path: str, width: int = 160) -> np.ndarray:
@@ -57,6 +58,17 @@ def flicker(paths: list[str]) -> float:
     return float(np.median(diffs)) if diffs else 0.0
 
 
+def _embed_identity(paths: list[str]) -> dict[str, Any] | None:
+    """DINOv2 cosine similarity of paths[1:] against paths[0]."""
+    if len(paths) < 2:
+        return None
+    from higgsless.worker_tasks.embed import embed
+
+    vecs, method = embed(paths)
+    sims = (vecs[1:] @ vecs[0]) / (np.linalg.norm(vecs[1:], axis=1) * np.linalg.norm(vecs[0]) + 1e-8)
+    return {"method": method, "mean": round(float(sims.mean()), 4), "min": round(float(sims.min()), 4)}
+
+
 def read_video_frames(video: str, out: Path, every: int = 1) -> list[str]:
     out.mkdir(parents=True, exist_ok=True)
     pattern = str(out / "%06d.png")
@@ -75,6 +87,12 @@ def task(params: dict[str, Any], out: Path) -> dict[str, Any]:
         dst = str(out / params["name"])
         encode(paths, dst, params["rate"], lossless=params.get("lossless", True), vf=params.get("vf"))
         return {"outputs": {"clip": [dst]}}
+
+    if action == "decode":
+        paths = read_video_frames(params["video"], out / "frames", every=int(params.get("every") or 1))
+        listing = out / params.get("name", "frames.json")
+        listing.write_text(json.dumps(paths), encoding="utf-8")
+        return {"outputs": {"frames": paths, "list": [str(listing)]}}
 
     if action == "write_list":
         dst = out / params["name"]
@@ -108,11 +126,26 @@ def task(params: dict[str, Any], out: Path) -> dict[str, Any]:
             contact_sheet(items, sheet, columns=2, cell_width=360, title=params.get("title"))
             identity = None
             if params.get("keyframe"):
-                from higgsless.worker_tasks.embed import embed
+                identity = _embed_identity([params["keyframe"]] + [paths[i] for i in picks])
+            identity_face = None
+            if params.get("face_ref"):
+                from higgsless.worker_tasks.finish import detect_face_box
 
-                vecs, method = embed([params["keyframe"]] + [paths[i] for i in picks])
-                sims = (vecs[1:] @ vecs[0]) / (np.linalg.norm(vecs[1:], axis=1) * np.linalg.norm(vecs[0]) + 1e-8)
-                identity = {"method": method, "mean": round(float(sims.mean()), 4), "min": round(float(sims.min()), 4)}
+                crops = []
+                for i in picks:
+                    image = np.asarray(Image.open(paths[i]).convert("RGB"))
+                    box = detect_face_box(image)
+                    if box is None:
+                        continue
+                    x0, y0, x1, y1 = box
+                    crop = image[y0:y1, x0:x1]
+                    if crop.size == 0:
+                        continue
+                    dest = Path(tmp) / f"face_{i}.png"
+                    Image.fromarray(crop).save(dest)
+                    crops.append(str(dest))
+                if crops:
+                    identity_face = _embed_identity([params["face_ref"], *crops])
         return {
             "frames": len(paths),
             "expected": params.get("expected"),
@@ -120,6 +153,7 @@ def task(params: dict[str, Any], out: Path) -> dict[str, Any]:
             "source_flicker": round(source_flicker, 5),
             "flicker_ratio": round(render_flicker / source_flicker, 3) if source_flicker > 1e-6 else None,
             "identity": identity,
+            "identity_face": identity_face,
             "outputs": {"sheet": [str(sheet)]},
         }
     raise ValueError(f"unknown action {action!r}")

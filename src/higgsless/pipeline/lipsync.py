@@ -74,18 +74,20 @@ def lipsync_shot(stage: Stage, shot_id: str, *, force: bool = False) -> dict:
     )["outputs"]["clip"][0]
     audio = _slice(stage, shot_id, vocal)
     engine = registry().get(decision.lipsync_engine or "lipsync.latentsync16")
-    params = engine.params_for(
-        stage.project.profile.value,
-        {
-            "video": stage.input_rel(clip),
-            "audio": stage.input_rel(audio),
-            "width": render.get("width"),
-            "height": render.get("height"),
-            "length": render.get("frames"),
-            "prompt": "a person singing to camera",
-            "start_image": stage.input_rel(stage.join(stage.shot_dir(shot_id), "first.png")),
-        },
-    )
+    overrides: dict = {
+        "video": stage.input_rel(clip),
+        "audio": stage.input_rel(audio),
+        "width": render.get("width"),
+        "height": render.get("height"),
+        "length": render.get("frames"),
+    }
+    if engine.id == "lipsync.infinitetalk":
+        keyframe = stage.handle.state.read(f"keyframes/{shot_id}") or {}
+        start = keyframe.get("path") or stage.join(stage.shot_dir(shot_id), "first.png")
+        shot = stage.project.shot(shot_id)
+        overrides["start_image"] = stage.input_rel(start)
+        overrides["prompt"] = keyframe.get("caption") or shot.prompt or "a person singing to camera"
+    params = engine.params_for(stage.project.profile.value, overrides)
     record = JobRunner(stage.cfg, stage.ex, stage.app.comfy, stage.handle.state, stage.progress).run(
         JobSpec(
             engine,

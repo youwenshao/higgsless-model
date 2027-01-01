@@ -10,6 +10,7 @@ from higgsless.engines.registry import Registry
 
 MIN_PRESENCE = 0.2  # tracked people visible in less of the shot than this are ignored
 LIPSYNC_MIN_FACE = 0.10  # face height / frame height below which lip-sync is skipped
+LIPSYNC_CLOSEUP = 0.18  # InfiniteTalk regenerates the shot; only stylised close-ups use it
 
 DEFAULTS = {
     (Mode.SWAP, "single"): "swap.wan22_animate_mix",
@@ -44,12 +45,11 @@ def resolve_cast(
     """track -> character, from the shot's own cast, else the performer's global casting."""
     cast: dict[str, str] = {}
     for person in (analysis or {}).get("people", []):
-        if person.get("presence", 1.0) < MIN_PRESENCE:
-            continue
         track = person["track"]
         performer = performer_of.get(track)
         character = shot.cast.get(track) or (shot.cast.get(performer) if performer else None)
         character = character or (project.cast.get(performer) if performer else None)
+        # Assigned people stay in the cast even when the shot is dark for most of its frames.
         if character:
             cast[track] = character
     if not analysis:
@@ -66,8 +66,10 @@ def decide(
     new_vocals: bool = True,
 ) -> Decision:
     d = Decision(shot=shot.id, mode=Mode.PASSTHROUGH.value, engine=None)
-    people = [p for p in (analysis or {}).get("people", []) if p.get("presence", 1.0) >= MIN_PRESENCE]
     cast = resolve_cast(project, shot, analysis, performer_of or {})
+    people = [
+        p for p in (analysis or {}).get("people", []) if p.get("presence", 1.0) >= MIN_PRESENCE or p["track"] in cast
+    ]
     d.cast = cast
 
     if shot.mode is not Mode.AUTO:
@@ -130,6 +132,9 @@ def decide(
         d.reasons.append(f"largest face is {face:.0%} of the frame: lip-sync skipped")
     if d.lipsync:
         stylised = any(project.characters.get(c) and project.characters[c].stylised for c in cast.values())
-        default = "lipsync.infinitetalk" if stylised else "lipsync.latentsync16"
+        closeup = face is not None and face >= LIPSYNC_CLOSEUP
+        default = "lipsync.infinitetalk" if stylised and closeup else "lipsync.latentsync16"
         d.lipsync_engine = project.engines.get("lipsync", default)
+        if stylised and not closeup:
+            d.reasons.append("stylised face is not a close-up: LatentSync, not InfiniteTalk")
     return d

@@ -20,6 +20,14 @@ params:
   mask_grow:
     target: Grow Mask.expand
     type: int
+  draw_head:
+    target: Draw Pose.draw_head
+    type: bool
+  pass_face:
+    target: Face Video.scale_by
+    type: float
+    optional_node: Face Video
+    description: Pass the driving face crop through. Null drops it so the reference image supplies identity.
   prompt:
     target: Positive Prompt.text
     type: str
@@ -83,6 +91,7 @@ bypass:
     0: model
   Speed LoRA:
     0: model
+  Face Video: remove
   Continue Frames: remove
   Continue Frames Frames: remove
 outputs:

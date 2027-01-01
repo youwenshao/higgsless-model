@@ -397,6 +397,23 @@ models:
     sha256: f226e51375dc839d4b40e5c3d63da560dd1ea1c962364ec78f5adf2d05db05c0
     licence: Apache-2.0
 
+  # --- Face refine (InsightFace, non-commercial research) --------------------------------------
+  inswapper_128:
+    repo: datasets/Gourieff/ReActor
+    file: models/inswapper_128.onnx
+    dest: insightface
+    size: 554253681
+    sha256: e4a3f08c753cb72d04e10aa0f7dbe3deebbf39567d4ead6dce08e98aa49e16af
+    licence: InsightFace non-commercial research
+  buffalo_l:
+    repo: datasets/Gourieff/ReActor
+    file: models/buffalo_l.zip
+    dest: insightface/models
+    size: 288621354
+    sha256: 80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f
+    licence: InsightFace non-commercial research
+    note: unpacked beside the zip into insightface/models/buffalo_l on sync
+
   # --- Audio tools (snapshots into the shared Hugging Face cache) ------------------------------
   soulx_singer:
     repo: Soul-AILab/SoulX-Singer

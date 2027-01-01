@@ -158,7 +158,12 @@ class ComfyClient:
             now = time.monotonic()
             if finished_hint or ws is None or now - last_poll > 15:
                 last_poll = now
-                entry = self.history(prompt_id)
+                try:
+                    entry = self.history(prompt_id)
+                except RemoteError:
+                    # Tailscale can drop mid-job. The prompt keeps running; keep polling.
+                    time.sleep(self.poll_s)
+                    continue
                 if entry is not None:
                     return self._check_entry(prompt_id, entry)
 

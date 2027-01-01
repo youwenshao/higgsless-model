@@ -90,6 +90,16 @@ def _project(**kw) -> Project:
     return Project.model_validate(base)
 
 
+def test_scail_swap_lowers_pose_strength(registry):
+    swap = registry.get("swap.scail2")
+    assert swap.params_for("standard")["pose_strength"] == 0.85
+    assert swap.params_for("max")["pose_strength"] == 0.85
+    assert registry.get("rebuild.scail2_animate").params_for("standard").get("pose_strength", 1.0) == 1.0
+    assert registry.get("rebuild.wan_animate2").constraints.overlap == 5
+    assert registry.get("swap.wan22_animate_mix").params_for("standard")["draw_head"] is False
+    assert registry.get("lipsync.latentsync16").params_for("standard")["lips_expression"] == 1.1
+
+
 def test_router_modes_engines_and_lipsync(registry):
     shot = {"id": "s001", "frames": [0, 50]}
     one = {"people": [{"track": "1", "presence": 1.0}], "faces": {"max_frac": 0.3}}
@@ -109,7 +119,23 @@ def test_router_modes_engines_and_lipsync(registry):
     d = decide(rebuild, Shot.model_validate(shot), one, registry, {"1": "P1"})
     assert (d.mode, d.engine, d.lipsync_engine) == ("rebuild", "rebuild.wan_animate2", "lipsync.infinitetalk")
 
+    wide = {"people": [{"track": "1", "presence": 1.0}], "faces": {"max_frac": 0.12}}
+    d = decide(rebuild, Shot.model_validate(shot), wide, registry, {"1": "P1"})
+    assert d.lipsync and d.lipsync_engine == "lipsync.latentsync16"
+
     d = decide(project, Shot.model_validate(shot), {"people": [], "faces": {}}, registry, {})
     assert d.mode == "passthrough" and d.engine is None
     d = decide(project, Shot.model_validate({**shot, "mode": "restyle"}), one, registry, {"1": "P1"})
     assert d.engine == "restyle.bernini_v2v"
+
+
+def test_explicit_cast_survives_a_dark_shot(registry):
+    shot = Shot.model_validate({"id": "s001", "frames": [0, 50]})
+    dark = {"people": [{"track": "1", "presence": 0.05}], "faces": {"max_frac": 0.2}}
+    project = _project(look="original", cast={"P1": "ava"})
+    decision = decide(project, shot, dark, registry, {"1": "P1"}, new_vocals=False)
+    assert decision.cast == {"1": "ava"}
+    assert (decision.mode, decision.engine, decision.lipsync) == ("swap", "swap.wan22_animate_mix", False)
+    unassigned = decide(_project(look="original"), shot, dark, registry, {"1": "P1"}, new_vocals=False)
+    assert unassigned.cast == {}
+    assert unassigned.mode == "passthrough"
